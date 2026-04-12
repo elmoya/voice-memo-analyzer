@@ -66,7 +66,7 @@ async analyze(transcript: string): Promise<AnalysisResult> {
 
 ### 1. HTTP call
 
-Standard `axios.post` with a long timeout (10 minutes — local LLM inference can be slow on older GPUs). Errors map to exceptions in the same pattern as [`07-transcription-service.md`](07-transcription-service.md).
+Node 20 built-in `fetch` with an `AbortController` timeout (10 minutes — local LLM inference can be slow on older GPUs). Connection errors are detected via `err.cause?.code === 'ECONNREFUSED' | 'ENOTFOUND'`; timeout fires as `err.name === 'AbortError'`. Error mapping follows the same pattern as [`07-transcription-service.md`](07-transcription-service.md).
 
 ### 2. Strip reasoning blocks
 

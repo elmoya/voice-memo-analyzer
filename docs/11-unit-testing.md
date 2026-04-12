@@ -29,7 +29,7 @@ docker compose exec api npm run test:cov
 
 Two hard rules:
 
-1. **External HTTP calls are always mocked.** No test ever contacts the real whisper container or real Ollama. Use `jest.mock('axios')` or inject a fake HTTP client.
+1. **External HTTP calls are always mocked.** No test ever contacts the real whisper container or real Ollama. Mock `global.fetch` (e.g. `jest.spyOn(global, 'fetch').mockResolvedValue(...)`) or inject a fake fetch wrapper.
 2. **TypeORM repositories are always mocked.** No test hits a real SQLite file. Use a repository mock token with `getRepositoryToken(Recording)`.
 
 Breaking either rule turns unit tests into integration tests, which have their own value but run slowly and flake on network/disk conditions. Integration tests are out of scope for v1.
@@ -38,11 +38,9 @@ Breaking either rule turns unit tests into integration tests, which have their o
 
 ```ts
 // backend/src/transcription/transcription.service.spec.ts
-jest.mock('axios');
-
 describe('TranscriptionService', () => {
   let service: TranscriptionService;
-  const mockPost = axios.post as jest.Mock;
+  let fetchSpy: jest.SpyInstance;
 
   beforeEach(async () => {
     process.env.WHISPER_URL = 'http://whisper:8080';
@@ -50,29 +48,39 @@ describe('TranscriptionService', () => {
       providers: [TranscriptionService],
     }).compile();
     service = module.get(TranscriptionService);
-    mockPost.mockReset();
+    fetchSpy = jest.spyOn(global, 'fetch');
   });
 
+  afterEach(() => fetchSpy.mockRestore());
+
   it('returns transcript and duration on 200', async () => {
-    mockPost.mockResolvedValue({ data: { text: 'hello world', duration: 12.3 } });
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      json: async () => ({ text: 'hello world', duration: 12.3 }),
+    } as Response);
     const result = await service.transcribe('/tmp/test.mp3');
     expect(result).toEqual({ transcript: 'hello world', duration_sec: 12 });
   });
 
   it('throws WhisperUnreachableError on ECONNREFUSED', async () => {
-    mockPost.mockRejectedValue({ code: 'ECONNREFUSED' });
+    const err = Object.assign(new Error('connect failed'), { cause: { code: 'ECONNREFUSED' } });
+    fetchSpy.mockRejectedValue(err);
     await expect(service.transcribe('/tmp/test.mp3'))
       .rejects.toBeInstanceOf(WhisperUnreachableError);
   });
 
-  it('throws WhisperTimeoutError on ECONNABORTED', async () => {
-    mockPost.mockRejectedValue({ code: 'ECONNABORTED' });
+  it('throws WhisperTimeoutError on AbortError', async () => {
+    const err = Object.assign(new Error('aborted'), { name: 'AbortError' });
+    fetchSpy.mockRejectedValue(err);
     await expect(service.transcribe('/tmp/test.mp3'))
       .rejects.toBeInstanceOf(WhisperTimeoutError);
   });
 
   it('returns empty string transcript when whisper returns empty text', async () => {
-    mockPost.mockResolvedValue({ data: { text: '', duration: 5 } });
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      json: async () => ({ text: '', duration: 5 }),
+    } as Response);
     const result = await service.transcribe('/tmp/test.mp3');
     expect(result.transcript).toBe('');
   });
@@ -109,7 +117,7 @@ describe('AnalysisService.validate', () => {
 });
 ```
 
-Because the think-block format is still provisional ([`08-analysis-service.md`](08-analysis-service.md)), once the real format is verified, add a regression test with a captured real-model response as a fixture.
+The think-block format is still provisional ([`08-analysis-service.md`](08-analysis-service.md)). Once the real delimiter is verified against actual model output, add a regression test with a captured real-model response as a fixture and update the `<|think|>` regex if needed.
 
 ## Example: `RecordingService` with a repository mock
 

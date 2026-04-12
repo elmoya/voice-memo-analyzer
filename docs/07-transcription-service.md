@@ -4,7 +4,7 @@ Deep dive into `TranscriptionService` — the HTTP client that talks to the `whi
 
 ## What it does
 
-`TranscriptionService.transcribe(filePath: string): Promise<TranscriptionResult>` reads the `.mp3` from disk, sends it to whisper.cpp as `multipart/form-data`, waits for the response, and returns the transcript plus duration.
+`TranscriptionService.transcribe(filePath: string): Promise<TranscriptionResult>` reads a `.mp3` file from disk, sends it to whisper.cpp as `multipart/form-data` using the Node 20 built-in `fetch` API, waits for the response, and returns the transcript plus duration.
 
 ```ts
 export interface TranscriptionResult {
@@ -44,34 +44,47 @@ The exact response shape depends on the whisper.cpp server version. If it change
 // backend/src/transcription/transcription.service.ts
 @Injectable()
 export class TranscriptionService {
-  private readonly url = process.env.WHISPER_URL!;
+  private readonly url = process.env.WHISPER_URL ?? 'http://whisper:8080';
   private readonly timeoutMs = Number(process.env.WHISPER_TIMEOUT_MS ?? 15 * 60 * 1000);
 
   async transcribe(filePath: string): Promise<TranscriptionResult> {
+    const buffer = await fs.readFile(filePath);
     const form = new FormData();
-    form.append('file', createReadStream(filePath));
+    form.append('file', new Blob([buffer]), path.basename(filePath));
     form.append('response_format', 'json');
     form.append('temperature', '0');
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+
     try {
-      const res = await axios.post(`${this.url}/inference`, form, {
-        headers: form.getHeaders(),
-        timeout: this.timeoutMs,
-        maxBodyLength: Infinity,
+      const res = await fetch(`${this.url}/inference`, {
+        method: 'POST',
+        body: form,
+        signal: controller.signal,
       });
 
+      if (!res.ok) throw new WhisperServerError(res.status);
+      const data: any = await res.json();
       return {
-        transcript: (res.data.text ?? '').trim(),
-        duration_sec: Math.round(res.data.duration ?? 0),
+        transcript: (data?.text ?? '').trim(),
+        duration_sec: Math.round(data?.duration ?? 0),
       };
-    } catch (err) {
-      throw mapWhisperError(err);
+    } catch (err: any) {
+      if (err instanceof WhisperServerError) throw err;
+      if (err.name === 'AbortError') throw new WhisperTimeoutError();
+      if (err.cause?.code === 'ECONNREFUSED' || err.cause?.code === 'ENOTFOUND') {
+        throw new WhisperUnreachableError();
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
     }
   }
 }
 ```
 
-`mapWhisperError` converts axios errors into domain-specific exceptions — see below.
+Uses Node 20 built-in `fetch`, `FormData`, and `Blob` — no external HTTP library needed. The `AbortController` / `setTimeout` pattern is the standard way to apply timeouts to `fetch`.
 
 ## Timeouts
 
@@ -83,10 +96,9 @@ Note that GPU-accelerated `large-v3` typically runs at ~3–5x realtime, so a 30
 
 | Condition | Exception | Maps to HTTP |
 |---|---|---|
-| `ECONNREFUSED` (container down) | `WhisperUnreachableError` | `503` |
-| `ECONNABORTED` (axios timeout) | `WhisperTimeoutError` | `504` |
-| HTTP 4xx from whisper | `WhisperBadRequestError` | `500` (client request was fine; the server rejected it) |
-| HTTP 5xx from whisper | `WhisperServerError` | `502` |
+| `ECONNREFUSED` / `ENOTFOUND` (`err.cause?.code`) | `WhisperUnreachableError` | `503` |
+| `AbortError` (fetch timeout via `AbortController`) | `WhisperTimeoutError` | `504` |
+| HTTP non-2xx from whisper | `WhisperServerError` | `500` |
 | Empty `text` field | return empty string | — (not an error; a silent recording is technically valid — let the analysis stage decide) |
 
 All errors are logged with the filename and a trace id so a user-reported failure can be cross-referenced with container logs. The trace id appears in the error envelope in [`04-api-design.md`](04-api-design.md).
@@ -105,13 +117,13 @@ The health endpoint in [`04-api-design.md`](04-api-design.md) surfaces whisper c
 
 ## Testing
 
-Unit tests mock `axios.post` — no real HTTP call to a running whisper container. Cover:
+Unit tests mock `global.fetch` — no real HTTP call to a running whisper container. Cover:
 
 - Happy path (valid response)
 - Empty transcript
-- `ECONNREFUSED` → `WhisperUnreachableError`
-- `ECONNABORTED` → `WhisperTimeoutError`
-- HTTP 500 from server → `WhisperServerError`
+- `ECONNREFUSED` (`err.cause.code`) → `WhisperUnreachableError`
+- `AbortError` (fetch timeout) → `WhisperTimeoutError`
+- Non-2xx HTTP from server → `WhisperServerError`
 
 Patterns and examples in [`11-unit-testing.md`](11-unit-testing.md).
 

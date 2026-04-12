@@ -1,0 +1,21 @@
+# env
+.env
+
+# node
+node_modules/
+
+# build artifacts
+dist/
+build/
+
+# editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# docker data (don't commit volume mounts)
+data/
+uploads/

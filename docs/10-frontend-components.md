@@ -11,15 +11,14 @@ All components live under `frontend/src/components/` unless noted.
 ```ts
 interface UploadZoneProps {
   onFile: (file: File) => void;
-  accept?: string;       // default: 'audio/mpeg,.mp3'
   disabled?: boolean;
   className?: string;
 }
 ```
 
-A drag-and-drop area that also accepts clicks to open a native file picker. Supports local-folder selection via `<input webkitdirectory>` — when a folder is dropped, the component walks it and surfaces `.mp3` files (picks the first one, or lists them if there are several).
+A drag-and-drop area that also accepts clicks to open a native file picker. The `<input>` is hardcoded to `accept="audio/mpeg,.mp3,audio/aac,audio/x-aac,.aac"`.
 
-Rejects non-`.mp3` files client-side with a shake animation and a short error message. The backend validates again — client-side validation is purely for UX, not security.
+Rejects files that don't end in `.mp3` or `.aac` client-side with a short error message. The backend validates again — client-side validation is purely for UX, not security. `.aac` files are converted to `.mp3` server-side by ffmpeg before transcription.
 
 ## ProgressStepper
 
@@ -94,7 +93,7 @@ interface RecordingListProps {
 Vertical list of cards. Each row shows filename, duration (via `formatDuration`), created-at date, and a one-line snippet from the summary. Click anywhere on a row navigates to `/recordings/:id` via `onSelect`.
 
 - **Loading state** — renders skeleton cards.
-- **Empty state** — renders "No recordings yet — drop an `.mp3` on the dashboard to get started."
+- **Empty state** — renders "No recordings yet — drop an `.mp3` or `.aac` on the dashboard to get started."
 
 ## SearchBar
 

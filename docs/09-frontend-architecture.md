@@ -8,7 +8,7 @@ Overview of the React + Vite + TypeScript frontend. Component-level detail lives
 - **Build:** Vite (dev server on `:5173`, production build to `dist/`)
 - **Styling:** Tailwind CSS
 - **Server state:** TanStack Query (React Query)
-- **HTTP:** Axios, single shared instance pointed at `${VITE_API_URL}`
+- **HTTP:** Native browser `fetch`, wrapped in a shared `request<T>()` helper pointed at `${VITE_API_URL}`
 - **Routing:** `react-router-dom` (v6+)
 - **Client state:** none beyond `useState` and React Query — no Redux, Zustand, or equivalent
 
@@ -19,7 +19,7 @@ frontend/src/
 ├── main.tsx                # Entry point, router, QueryClientProvider
 ├── App.tsx                 # Route definitions, layout shell
 ├── api/
-│   ├── client.ts           # Axios instance, baseURL, interceptors
+│   ├── client.ts           # request<T>() fetch wrapper, baseURL, timeout
 │   ├── recordings.ts       # fetchRecordings, fetchRecording, deleteRecording, analyzeAudio
 │   └── health.ts
 ├── hooks/
@@ -84,17 +84,35 @@ export function useAnalyzeAudio() {
 
 Query keys are namespaced by endpoint: `['recordings']`, `['recordings', id]`, `['health']`.
 
-## Axios instance
+## HTTP client
 
 ```ts
 // frontend/src/api/client.ts
-export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-  timeout: 20 * 60 * 1000, // 20 minutes — matches upstream whisper + Ollama tolerances
-});
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+const TIMEOUT_MS = 20 * 60 * 1000; // 20 minutes — matches upstream whisper + Ollama tolerances
+
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${BASE_URL}${path}`, { ...init, signal: controller.signal });
+    if (!res.ok) {
+      let message = `HTTP ${res.status}`;
+      try { const body = await res.json(); message = body?.message ?? message; } catch {}
+      throw new Error(message);
+    }
+    if (res.status === 204) return undefined as T;
+    return res.json() as Promise<T>;
+  } catch (err: any) {
+    if (err.name === 'AbortError') throw new Error('Request timed out');
+    throw err instanceof Error ? err : new Error(String(err));
+  } finally {
+    clearTimeout(timer);
+  }
+}
 ```
 
-A response interceptor normalizes backend error envelopes (see [`04-api-design.md`](04-api-design.md)) so components can render the same error UI regardless of which endpoint failed.
+Uses the browser's built-in `fetch` — no external HTTP library. The `request<T>()` helper normalizes backend error envelopes (see [`04-api-design.md`](04-api-design.md)) so components can render the same error UI regardless of which endpoint failed. **Note:** do not set `Content-Type` manually for `FormData` requests — the browser sets it automatically with the correct multipart boundary.
 
 ## Upload flow
 

@@ -20,6 +20,7 @@ There is no separate "production" environment. The same `docker-compose.yml` run
 
 ```dockerfile
 FROM node:20-alpine AS deps
+RUN apk add --no-cache ffmpeg   # required for AAC → MP3 conversion
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -31,6 +32,7 @@ COPY . .
 RUN npm run build
 
 FROM node:20-alpine AS runtime
+RUN apk add --no-cache ffmpeg   # required for AAC → MP3 conversion
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
@@ -114,7 +116,7 @@ docker run --rm \
 docker compose start api
 ```
 
-The `uploads` volume can be backed up the same way if you want to preserve the raw `.mp3` files alongside the DB rows.
+The `uploads` volume can be backed up the same way if you want to preserve the processed `.mp3` files alongside the DB rows. (`.aac` uploads are converted to `.mp3` before storage, so only `.mp3` files accumulate here.)
 
 ## Swapping the LLM model
 

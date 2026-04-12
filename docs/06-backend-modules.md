@@ -86,11 +86,13 @@ Thin HTTP client that POSTs to `${OLLAMA_URL}/api/generate` with the prompt temp
 
 This is the orchestration module. `AudioService.analyze(file)` does:
 
-1. Persist the `.mp3` to `UPLOAD_DIR` and create a `Recording` row with `status: 'pending'`.
-2. Update `status` → `'transcribing'`, call `TranscriptionService`, write `transcript` and `duration_sec` to the row.
-3. Update `status` → `'analyzing'`, call `AnalysisService` with the transcript, write `summary` and `action_items`.
-4. Update `status` → `'complete'`, return the full row.
-5. On any exception in steps 2–4: update `status` → `'error'`, persist `error_message`, and re-throw as an HTTP exception so the controller returns the right status code.
+1. Validate the file type — accepts `.mp3` and `.aac` (checked by extension and MIME type).
+2. If `.aac`: write the raw bytes to a temp file, convert to `.mp3` via `ffmpeg -q:a 0`, then delete the temp `.aac`. Otherwise write the `.mp3` directly to `UPLOAD_DIR`.
+3. Create a `Recording` row with `status: 'pending'`.
+4. Update `status` → `'transcribing'`, call `TranscriptionService`, write `transcript` and `duration_sec` to the row.
+5. Update `status` → `'analyzing'`, call `AnalysisService` with the transcript, write `summary` and `action_items`.
+6. Update `status` → `'complete'`, return the full row.
+7. On any exception in steps 4–6: update `status` → `'error'`, persist `error_message`, and re-throw as an HTTP exception so the controller returns the right status code.
 
 The controller is a thin wrapper around `audioService.analyze()` with file-upload middleware (`FileInterceptor` from `@nestjs/platform-express`).
 

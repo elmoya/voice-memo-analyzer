@@ -21,19 +21,28 @@ Ollama is **not** in the compose file. It runs on the host — see [`01-architec
 ```yaml
 services:
   api:
-    build: ./backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
     ports: ["3000:3000"]
     env_file: .env
     volumes:
+      - ./backend:/app          # source bind-mount for hot reload (dev)
+      - /app/node_modules       # keep container node_modules isolated
       - db-data:/app/data
       - uploads:/app/uploads
     depends_on: [whisper]
     extra_hosts:
       - "host.docker.internal:host-gateway"   # required on Linux
+    restart: unless-stopped
 
   whisper:
-    image: ghcr.io/ggerganov/whisper.cpp:main-cuda   # or pinned tag
+    build:
+      context: ./whisper        # custom CUDA build (see whisper/Dockerfile)
+      dockerfile: Dockerfile
     ports: ["8080:8080"]
+    volumes:
+      - whisper-models:/models
     deploy:
       resources:
         reservations:
@@ -41,20 +50,28 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
-    command: ["--model", "models/ggml-large-v3.bin", "--port", "8080"]
+    restart: unless-stopped
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
     ports: ["5173:5173"]
-    environment:
-      - VITE_API_URL=http://localhost:3000
+    env_file: .env
+    volumes:
+      - ./frontend:/app         # source bind-mount for Vite HMR (dev)
+      - /app/node_modules
+    restart: unless-stopped
 
 volumes:
   db-data:
   uploads:
+  whisper-models:
 ```
 
-The full runnable file lives at the repo root once implementation starts. Environment variables are loaded via `env_file: .env` — see [`12-env-variables.md`](12-env-variables.md).
+Environment variables are loaded via `env_file: .env` — see [`12-env-variables.md`](12-env-variables.md).
+
+**Note on Vite HMR on Windows/WSL2:** inotify events from the Windows host don't propagate reliably into the Linux container. The frontend `vite.config.ts` uses `server.watch.usePolling: true` to work around this — file changes are detected by polling every 1 second.
 
 ## GPU passthrough
 
@@ -65,6 +82,8 @@ The `whisper` service requests `nvidia` devices via `deploy.resources.reservatio
 3. Docker Engine 19.03+.
 
 Docker Desktop on Windows/Mac bundles all of this if WSL2 is enabled and the Windows NVIDIA driver is installed. On Linux, the toolkit is a separate install.
+
+The `whisper` image is built from `whisper/Dockerfile` — a two-stage build that compiles whisper.cpp from source against CUDA 12.6, using `cmake -DGGML_CUDA=ON`. The binary lands at `/app/whisper-server` in the runtime stage. The model file is downloaded on first run by `whisper/entrypoint.sh` into the `whisper-models` volume.
 
 If `docker compose up whisper` starts but the container immediately logs "CUDA device not found" — the problem is on the host, not in the compose file. See troubleshooting in [`13-developer-onboarding.md`](13-developer-onboarding.md).
 
@@ -79,7 +98,7 @@ If `docker compose up whisper` starts but the container immediately logs "CUDA d
 ## Volumes
 
 - **`db-data`** — holds the SQLite file at `/app/data/db.sqlite`. Persists across container restarts and image rebuilds.
-- **`uploads`** — holds the raw `.mp3` files at `/app/uploads`. Persists so a user can keep their audio files across restarts; a "re-analyze" feature is a possible future direction.
+- **`uploads`** — holds processed `.mp3` files at `/app/uploads`. `.aac` uploads are converted to `.mp3` by ffmpeg before being written here; the temporary `.aac` is deleted immediately after conversion. Persists so a user can keep their audio files across restarts; a "re-analyze" feature is a possible future direction.
 
 Named volumes (not bind mounts) are used deliberately: the SQLite file does not land inside the working tree, so it's not accidentally committed or wiped by `git clean`. Backup strategy lives in [`14-build-deployment.md`](14-build-deployment.md).
 
