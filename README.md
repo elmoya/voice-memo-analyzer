@@ -134,4 +134,4 @@ Full design docs live under [`docs/`](docs/). They capture the *why* behind each
 
 ## License
 
-MIT — do whatever you want with it.
+[MIT](LICENSE) © 2026 do whatever you want with it, just keep the copyright notice.
