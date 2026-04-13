@@ -86,8 +86,8 @@ Thin HTTP client that POSTs to `${OLLAMA_URL}/api/generate` with the prompt temp
 
 This is the orchestration module. `AudioService.analyze(file)` does:
 
-1. Validate the file type — accepts `.mp3` and `.aac` (checked by extension and MIME type).
-2. If `.aac`: write the raw bytes to a temp file, convert to `.mp3` via `ffmpeg -q:a 0`, then delete the temp `.aac`. Otherwise write the `.mp3` directly to `UPLOAD_DIR`.
+1. Validate the file type — accepts `.mp3`, `.aac`, and `.m4a` (checked by extension and MIME type). `.m4a` is AAC audio in an MP4 container — the default format for iPhone Voice Memos.
+2. If `.aac` or `.m4a`: write the raw bytes to a temp file with the original extension, convert to `.mp3` via `ffmpeg -q:a 0`, then delete the temp file. Otherwise write the `.mp3` directly to `UPLOAD_DIR`.
 3. Create a `Recording` row with `status: 'pending'`.
 4. Update `status` → `'transcribing'`, call `TranscriptionService`, write `transcript` and `duration_sec` to the row.
 5. Update `status` → `'analyzing'`, call `AnalysisService` with the transcript, write `summary` and `action_items`.

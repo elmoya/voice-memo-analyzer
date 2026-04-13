@@ -41,10 +41,11 @@ export class AudioService {
   async analyze(file: Express.Multer.File) {
     const name = file.originalname.toLowerCase();
     const isAac = name.endsWith('.aac') || file.mimetype === 'audio/aac' || file.mimetype === 'audio/x-aac';
+    const isM4a = name.endsWith('.m4a') || file.mimetype === 'audio/mp4' || file.mimetype === 'audio/x-m4a';
     const isMp3 = name.endsWith('.mp3') || file.mimetype === 'audio/mpeg';
 
-    if (!isAac && !isMp3) {
-      throw new BadRequestException('Only .mp3 and .aac files are supported');
+    if (!isAac && !isM4a && !isMp3) {
+      throw new BadRequestException('Only .mp3, .aac, and .m4a files are supported');
     }
 
     await fs.mkdir(this.uploadDir, { recursive: true });
@@ -52,12 +53,13 @@ export class AudioService {
 
     let filePath: string;
 
-    if (isAac) {
-      const aacPath = path.join(this.uploadDir, `${id}.aac`);
-      await fs.writeFile(aacPath, file.buffer);
+    if (isAac || isM4a) {
+      const sourceExt = isAac ? 'aac' : 'm4a';
+      const sourcePath = path.join(this.uploadDir, `${id}.${sourceExt}`);
+      await fs.writeFile(sourcePath, file.buffer);
       filePath = path.join(this.uploadDir, `${id}.mp3`);
-      await execFileAsync('ffmpeg', ['-i', aacPath, '-q:a', '0', filePath]);
-      await fs.unlink(aacPath);
+      await execFileAsync('ffmpeg', ['-i', sourcePath, '-q:a', '0', filePath]);
+      await fs.unlink(sourcePath);
     } else {
       filePath = path.join(this.uploadDir, `${id}.mp3`);
       await fs.writeFile(filePath, file.buffer);

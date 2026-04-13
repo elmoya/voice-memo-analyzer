@@ -16,8 +16,8 @@ export default function UploadZone({ onFile, disabled, className }: UploadZonePr
     (file: File) => {
       setError(null);
       const n = file.name.toLowerCase();
-      if (!n.endsWith('.mp3') && !n.endsWith('.aac')) {
-        setError('Only .mp3 and .aac files are supported');
+      if (!n.endsWith('.mp3') && !n.endsWith('.aac') && !n.endsWith('.m4a')) {
+        setError('Only .mp3, .aac, and .m4a files are supported');
         return;
       }
       onFile(file);
@@ -53,14 +53,14 @@ export default function UploadZone({ onFile, disabled, className }: UploadZonePr
         )}
       >
         <p className="text-lg font-medium text-gray-700">
-          Drop an .mp3 or .aac here, or click to browse
+          Drop an .mp3, .aac, or .m4a here, or click to browse
         </p>
         <p className="mt-1 text-sm text-gray-500">Voice memos stay on your machine</p>
       </button>
       <input
         ref={inputRef}
         type="file"
-        accept="audio/mpeg,.mp3,audio/aac,audio/x-aac,.aac"
+        accept="audio/mpeg,.mp3,audio/aac,audio/x-aac,.aac,audio/mp4,audio/x-m4a,.m4a"
         className="hidden"
         onChange={onInputChange}
       />

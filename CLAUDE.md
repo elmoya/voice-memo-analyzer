@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Voice Memo Analyzer** is a fully local, GPU-accelerated app for transcribing and analyzing `.mp3` voice memos recorded on a phone.
+**Voice Memo Analyzer** is a fully local, GPU-accelerated app for transcribing and analyzing voice memos recorded on a phone. Accepted formats: `.mp3`, `.aac`, and `.m4a` (AAC in an MP4 container — the default for iPhone Voice Memos). Non-MP3 uploads are converted to MP3 server-side via ffmpeg before transcription.
 
 - **Backend**: NestJS (TypeScript) REST API — handles file upload, orchestrates transcription and analysis, persists results.
 - **Frontend**: React TypeScript (Vite) — upload UI, progress tracking, transcript/summary viewer, recording history with search.
@@ -67,7 +67,7 @@ voice-memo-analyzer/
 
 ### whisper.cpp (Transcription)
 - Runs in Docker on port `8080` with `--gpus all` for CUDA access.
-- Accepts `multipart/form-data` POST to `/inference` with the `.mp3` file.
+- Accepts `multipart/form-data` POST to `/inference` with the `.mp3` file. (`.aac` and `.m4a` uploads are converted to `.mp3` by `AudioService` via ffmpeg before being sent to whisper.)
 - Model: `large-v3`. Do not change the model without updating `docs/07-transcription-service.md`.
 - If the container is unhealthy, check GPU driver availability on the host first.
 

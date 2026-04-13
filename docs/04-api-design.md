@@ -9,7 +9,7 @@ Base URL in development: `http://localhost:3000`.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/health` | Connectivity + dependency check |
-| `POST` | `/audio/analyze` | Upload `.mp3`, run the full pipeline |
+| `POST` | `/audio/analyze` | Upload `.mp3` / `.aac` / `.m4a`, run the full pipeline |
 | `GET` | `/recordings` | List recordings, optional search |
 | `GET` | `/recordings/:id` | Fetch one recording |
 | `DELETE` | `/recordings/:id` | Delete a recording (row + audio file) |
@@ -39,11 +39,13 @@ curl http://localhost:3000/health
 
 ## `POST /audio/analyze`
 
-Accepts a single `.mp3` file via `multipart/form-data` and runs the full pipeline synchronously from the client's point of view — the HTTP request stays open until analysis completes. Long recordings can take several minutes; timeout handling lives on the client ([`09-frontend-architecture.md`](09-frontend-architecture.md)).
+Accepts a single audio file via `multipart/form-data` and runs the full pipeline synchronously from the client's point of view — the HTTP request stays open until analysis completes. Long recordings can take several minutes; timeout handling lives on the client ([`09-frontend-architecture.md`](09-frontend-architecture.md)).
+
+Accepted formats: `.mp3`, `.aac` (raw AAC stream), and `.m4a` (AAC in an MP4 container — the default for iPhone Voice Memos). Non-MP3 uploads are converted to MP3 via ffmpeg before transcription.
 
 **Request:**
 - `Content-Type: multipart/form-data`
-- Field `file` — the `.mp3` bytes
+- Field `file` — the audio bytes (`.mp3`, `.aac`, or `.m4a`)
 
 **Response 201:**
 ```json
@@ -64,7 +66,7 @@ Accepts a single `.mp3` file via `multipart/form-data` and runs the full pipelin
 
 | Status | Meaning |
 |---|---|
-| `400` | Not an `.mp3`, file too large, or missing `file` field |
+| `400` | Unsupported file type (not `.mp3` / `.aac` / `.m4a`), file too large, or missing `file` field |
 | `503` | whisper.cpp or Ollama unreachable |
 | `504` | whisper.cpp or Ollama timed out (transcript or analysis exceeded its budget) |
 | `500` | Pipeline failure — malformed LLM response, DB write failure, etc. |
@@ -112,7 +114,7 @@ curl http://localhost:3000/recordings/42
 
 ## `DELETE /recordings/:id`
 
-Deletes the recording row **and** the underlying `.mp3` in the `uploads` volume. Destructive — there is no soft-delete in v1.
+Deletes the recording row **and** the underlying audio file (always stored as `.mp3` post-conversion) in the `uploads` volume. Destructive — there is no soft-delete in v1.
 
 **Response 204:** empty body.
 **Response 404:** `{"error": "Not found"}`

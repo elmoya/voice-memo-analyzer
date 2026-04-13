@@ -12,7 +12,7 @@ The stack has three containers plus two named volumes:
 | `frontend` | local build (Vite) | `5173` | Dev UI |
 | `whisper` | whisper.cpp CUDA image | `8080` | Transcription |
 | `db-data` (volume) | — | — | SQLite file |
-| `uploads` (volume) | — | — | Raw `.mp3` storage |
+| `uploads` (volume) | — | — | Processed `.mp3` storage (AAC / M4A uploads converted here) |
 
 Ollama is **not** in the compose file. It runs on the host — see [`01-architecture.md`](01-architecture.md).
 
@@ -98,7 +98,7 @@ If `docker compose up whisper` starts but the container immediately logs "CUDA d
 ## Volumes
 
 - **`db-data`** — holds the SQLite file at `/app/data/db.sqlite`. Persists across container restarts and image rebuilds.
-- **`uploads`** — holds processed `.mp3` files at `/app/uploads`. `.aac` uploads are converted to `.mp3` by ffmpeg before being written here; the temporary `.aac` is deleted immediately after conversion. Persists so a user can keep their audio files across restarts; a "re-analyze" feature is a possible future direction.
+- **`uploads`** — holds processed `.mp3` files at `/app/uploads`. `.aac` and `.m4a` uploads are converted to `.mp3` by ffmpeg before being written here; the temporary source file is deleted immediately after conversion. Persists so a user can keep their audio files across restarts; a "re-analyze" feature is a possible future direction.
 
 Named volumes (not bind mounts) are used deliberately: the SQLite file does not land inside the working tree, so it's not accidentally committed or wiped by `git clean`. Backup strategy lives in [`14-build-deployment.md`](14-build-deployment.md).
 

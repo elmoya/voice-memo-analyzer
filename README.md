@@ -18,7 +18,7 @@ I record voice memos on my phone constantly — random thoughts, meeting recaps,
 
 So I built something that does the whole loop **locally**, on my own GPU:
 
-- Drop an `.mp3` or `.m4a` (AAC) file in — the formats phones actually record in.
+- Drop an `.mp3`, `.aac`, or `.m4a` file in — the formats phones actually record in.
 - Get back a full transcript, a short summary, and a list of action items.
 - Search across everything you've ever recorded.
 
@@ -26,7 +26,7 @@ No API keys. No accounts. No data leaving the machine.
 
 ## Features
 
-- **Drag-and-drop upload** for `.mp3` and `.m4a` / AAC voice memos (single files or entire folders).
+- **Drag-and-drop upload** for `.mp3`, `.aac`, and `.m4a` voice memos (single files or entire folders). Non-MP3 uploads are converted server-side via ffmpeg.
 - **Live progress tracking** — watch the pipeline move through upload → transcription → analysis.
 - **Local transcription** with `whisper.cpp` running on CUDA (model: `large-v3`).
 - **Local LLM analysis** via Ollama — extracts a summary and structured action items.

@@ -15,7 +15,7 @@ async function bootstrap() {
 
   const config = new DocumentBuilder()
     .setTitle('Voice Memo Analyzer API')
-    .setDescription('Local transcription and analysis of .mp3 voice memos')
+    .setDescription('Local transcription and analysis of .mp3 / .aac / .m4a voice memos')
     .setVersion('1.0')
     .build();
 

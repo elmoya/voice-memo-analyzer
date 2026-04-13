@@ -2,7 +2,7 @@
 
 ## What is Voice Memo Analyzer?
 
-Voice Memo Analyzer is a fully local desktop application for turning `.mp3` voice memos — the kind recorded on a phone during a walk, a drive, or a quick thought — into searchable, structured notes. Drop an audio file in, and the app transcribes it, summarises it, and extracts any action items. Every step runs on the user's own machine; no audio, transcript, or derived text ever leaves the box.
+Voice Memo Analyzer is a fully local desktop application for turning voice memos — the kind recorded on a phone during a walk, a drive, or a quick thought — into searchable, structured notes. It accepts `.mp3`, `.aac`, and `.m4a` uploads (the latter being the default format for iPhone Voice Memos). Drop an audio file in, and the app transcribes it, summarises it, and extracts any action items. Every step runs on the user's own machine; no audio, transcript, or derived text ever leaves the box.
 
 ## The problem it solves
 
@@ -21,7 +21,7 @@ The app addresses both sides of the problem at once:
 
 ## The core loop
 
-1. The user drops an `.mp3` into the web UI (drag-and-drop or file picker — local folder selection is supported via `<input webkitdirectory>`).
+1. The user drops an `.mp3`, `.aac`, or `.m4a` into the web UI (drag-and-drop or file picker — local folder selection is supported via `<input webkitdirectory>`). `.aac` and `.m4a` are converted to `.mp3` server-side via ffmpeg before the pipeline continues.
 2. The backend accepts the upload and runs a three-stage pipeline:
    1. **Transcribe** the audio with whisper.cpp running locally on the GPU.
    2. **Analyze** the transcript with a local LLM (Ollama on the host machine) to produce a summary and an action-item list.

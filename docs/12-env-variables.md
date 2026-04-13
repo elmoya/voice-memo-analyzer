@@ -9,7 +9,7 @@ Every `.env` variable used across the backend, frontend, and Docker compose file
 | `NODE_ENV` | `development` | no | Set to `production` to disable TypeORM `synchronize` |
 | `PORT` | `3000` | no | HTTP port inside the container |
 | `DB_PATH` | `/app/data/db.sqlite` | no | SQLite file path — must be under a mounted volume |
-| `UPLOAD_DIR` | `/app/uploads` | no | Raw `.mp3` storage — must be under a mounted volume |
+| `UPLOAD_DIR` | `/app/uploads` | no | Processed `.mp3` storage (`.aac` / `.m4a` uploads converted here) — must be under a mounted volume |
 | `WHISPER_URL` | `http://whisper:8080` | yes | Internal Docker network URL for whisper.cpp |
 | `WHISPER_TIMEOUT_MS` | `900000` (15 min) | no | Transcription HTTP timeout |
 | `OLLAMA_URL` | `http://host.docker.internal:11434` | yes | Host machine URL for Ollama |

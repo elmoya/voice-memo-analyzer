@@ -16,9 +16,9 @@ interface UploadZoneProps {
 }
 ```
 
-A drag-and-drop area that also accepts clicks to open a native file picker. The `<input>` is hardcoded to `accept="audio/mpeg,.mp3,audio/aac,audio/x-aac,.aac"`.
+A drag-and-drop area that also accepts clicks to open a native file picker. The `<input>` is hardcoded to `accept="audio/mpeg,.mp3,audio/aac,audio/x-aac,.aac,audio/mp4,audio/x-m4a,.m4a"`.
 
-Rejects files that don't end in `.mp3` or `.aac` client-side with a short error message. The backend validates again — client-side validation is purely for UX, not security. `.aac` files are converted to `.mp3` server-side by ffmpeg before transcription.
+Rejects files that don't end in `.mp3`, `.aac`, or `.m4a` client-side with a short error message. The backend validates again — client-side validation is purely for UX, not security. `.aac` and `.m4a` files are converted to `.mp3` server-side by ffmpeg before transcription. (`.m4a` is the default format for iPhone Voice Memos — AAC audio inside an MP4 container.)
 
 ## ProgressStepper
 
@@ -93,7 +93,7 @@ interface RecordingListProps {
 Vertical list of cards. Each row shows filename, duration (via `formatDuration`), created-at date, and a one-line snippet from the summary. Click anywhere on a row navigates to `/recordings/:id` via `onSelect`.
 
 - **Loading state** — renders skeleton cards.
-- **Empty state** — renders "No recordings yet — drop an `.mp3` or `.aac` on the dashboard to get started."
+- **Empty state** — renders "No recordings yet — drop an `.mp3`, `.aac`, or `.m4a` on the dashboard to get started."
 
 ## SearchBar
 

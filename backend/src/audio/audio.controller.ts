@@ -19,7 +19,7 @@ export class AudioController {
   @Post('analyze')
   @UseInterceptors(FileInterceptor('file', { storage: memoryStorage() }))
   @ApiOperation({
-    summary: 'Upload an .mp3 and run the full transcription + analysis pipeline',
+    summary: 'Upload an audio file (.mp3, .aac, .m4a) and run the full transcription + analysis pipeline',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -30,7 +30,7 @@ export class AudioController {
     },
   })
   @ApiResponse({ status: 201, description: 'Recording analyzed', type: RecordingDto })
-  @ApiResponse({ status: 400, description: 'Not an .mp3 or missing file' })
+  @ApiResponse({ status: 400, description: 'Unsupported file type (only .mp3, .aac, .m4a) or missing file' })
   @ApiResponse({ status: 503, description: 'whisper.cpp or Ollama unreachable' })
   @ApiResponse({ status: 504, description: 'Timeout' })
   @ApiResponse({ status: 500, description: 'Pipeline failure' })

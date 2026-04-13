@@ -4,7 +4,7 @@ Deep dive into `TranscriptionService` — the HTTP client that talks to the `whi
 
 ## What it does
 
-`TranscriptionService.transcribe(filePath: string): Promise<TranscriptionResult>` reads a `.mp3` file from disk, sends it to whisper.cpp as `multipart/form-data` using the Node 20 built-in `fetch` API, waits for the response, and returns the transcript plus duration.
+`TranscriptionService.transcribe(filePath: string): Promise<TranscriptionResult>` reads a `.mp3` file from disk, sends it to whisper.cpp as `multipart/form-data` using the Node 20 built-in `fetch` API, waits for the response, and returns the transcript plus duration. By the time a file reaches this service it is always `.mp3` — `AudioService` handles any `.aac` / `.m4a` → `.mp3` conversion upstream via ffmpeg.
 
 ```ts
 export interface TranscriptionResult {

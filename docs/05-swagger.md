@@ -17,7 +17,7 @@ async function bootstrap() {
 
   const config = new DocumentBuilder()
     .setTitle('Voice Memo Analyzer API')
-    .setDescription('Local transcription and analysis of .mp3 voice memos')
+    .setDescription('Local transcription and analysis of .mp3 / .aac / .m4a voice memos')
     .setVersion('1.0')
     .build();
 
@@ -39,7 +39,7 @@ These are **non-optional** — enforced by code review, not tooling. Every new e
 
 ```ts
 @Post('analyze')
-@ApiOperation({ summary: 'Upload an .mp3 and run the full transcription + analysis pipeline' })
+@ApiOperation({ summary: 'Upload an audio file (.mp3, .aac, .m4a) and run the full transcription + analysis pipeline' })
 async analyze(...) { ... }
 ```
 
@@ -47,7 +47,7 @@ async analyze(...) { ... }
 
 ```ts
 @ApiResponse({ status: 201, description: 'Recording analyzed', type: RecordingDto })
-@ApiResponse({ status: 400, description: 'Invalid upload (not .mp3, too large, missing field)' })
+@ApiResponse({ status: 400, description: 'Invalid upload (unsupported format, too large, missing field)' })
 @ApiResponse({ status: 503, description: 'whisper.cpp or Ollama unreachable' })
 @ApiResponse({ status: 504, description: 'whisper.cpp or Ollama timeout' })
 @ApiResponse({ status: 500, description: 'Pipeline failure' })
@@ -75,7 +75,7 @@ Use `example` liberally. The Swagger UI's "Try it out" panel is much more useful
 
 ```ts
 @Post('analyze')
-@ApiOperation({ summary: 'Upload an .mp3 and run the pipeline' })
+@ApiOperation({ summary: 'Upload an audio file (.mp3, .aac, .m4a) and run the pipeline' })
 @ApiConsumes('multipart/form-data')
 @ApiBody({
   schema: {

@@ -89,7 +89,7 @@ Expected:
 
 If any dependency is `"down"`, see the troubleshooting section before moving on.
 
-Open the UI at [http://localhost:5173](http://localhost:5173) and drop a short `.mp3` (10–20 seconds is fine) on the upload zone. It should transcribe, analyze, and appear in the recording list within a minute or two.
+Open the UI at [http://localhost:5173](http://localhost:5173) and drop a short audio file (`.mp3`, `.aac`, or `.m4a` — 10–20 seconds is fine) on the upload zone. It should transcribe, analyze, and appear in the recording list within a minute or two.
 
 ## Troubleshooting
 

@@ -35,7 +35,7 @@ export default function RecordingList({
   if (recordings.length === 0) {
     return (
       <p className={cn('text-sm text-gray-500', className)}>
-        No recordings yet — drop an .mp3 on the dashboard to get started.
+        No recordings yet — drop an .mp3, .aac, or .m4a on the dashboard to get started.
       </p>
     );
   }
